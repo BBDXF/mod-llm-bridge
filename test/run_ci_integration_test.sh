@@ -23,7 +23,7 @@ set -euo pipefail
 
 bin_dir="$(readlink -f "$1")"
 mysql_dir="$(readlink -f "$2")"
-module_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+module_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "=== mod-llm-bridge CI integration test ==="
 echo "bin_dir=${bin_dir}"
