@@ -1,0 +1,56 @@
+[worldserver]
+
+########################################
+# mod-llm-bridge configuration
+########################################
+#
+#    LlmBridge.Enabled
+#        Description: Enable the LLM bridge (WebSocket + JSON-RPC connection to the gateway).
+#        Default:     0 - Disabled
+#                     1 - Enabled
+
+LlmBridge.Enabled = 0
+
+#
+#    LlmBridge.GatewayHost
+#        Description: Hostname or IP of the gateway's WebSocket server.
+#        Default:     "127.0.0.1"
+
+LlmBridge.GatewayHost = "127.0.0.1"
+
+#
+#    LlmBridge.GatewayPort
+#        Description: TCP port of the gateway's WebSocket server.
+#        Default:     8787
+
+LlmBridge.GatewayPort = 8787
+
+#
+#    LlmBridge.GatewayPath
+#        Description: HTTP path used for the WebSocket upgrade request.
+#        Default:     "/ale-bridge"
+
+LlmBridge.GatewayPath = "/ale-bridge"
+
+#
+#    LlmBridge.ReconnectMinMs
+#        Description: Initial delay, in milliseconds, before the first reconnect attempt
+#                      after a disconnect.
+#        Default:     1000
+
+LlmBridge.ReconnectMinMs = 1000
+
+#
+#    LlmBridge.ReconnectMaxMs
+#        Description: Upper bound, in milliseconds, for the exponential reconnect backoff.
+#        Default:     30000
+
+LlmBridge.ReconnectMaxMs = 30000
+
+#
+#    LlmBridge.CallTimeoutMs
+#        Description: How long an RpcCall() waits for a response from the gateway before the
+#                      Lua callback is invoked with an ok=false / "timeout" error.
+#        Default:     10000
+
+LlmBridge.CallTimeoutMs = 10000
