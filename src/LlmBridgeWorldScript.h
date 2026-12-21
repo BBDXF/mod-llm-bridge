@@ -9,12 +9,24 @@
 #include <memory>
 
 // Entry point hooked into AzerothCore's ScriptMgr. Drives the whole module
-// from two world hooks:
+// from four world hooks:
 //   - OnBeforeConfigLoad(false): read config, create the connection + Lua
 //     bridge (once; not re-created on `.reload config`).
+//   - OnAfterConfigLoad(false): register the four globals into mod-ale's
+//     lua_State. This MUST happen here and not only lazily in OnUpdate:
+//     ALE's RunScripts() (which executes every *.lua file's top-level code,
+//     including top-level RpcRegisterHandler/RpcRegisterNotification calls)
+//     runs during OnBeforeWorldInitialized, which is strictly before the
+//     first OnUpdate tick ever fires. OnBeforeConfigLoad/OnAfterConfigLoad
+//     are each called on *every* registered WorldScript as a full pass
+//     before the next pass starts (core World.cpp), so by the time our
+//     OnAfterConfigLoad runs, mod-ale's own OnBeforeConfigLoad (which creates
+//     the lua_State) is guaranteed to have already run too -- regardless of
+//     which of the two modules happens to be registered first.
 //   - OnUpdate(diff): once per tick,
 //       1. detect whether mod-ale's lua_State was swapped out from under us
-//          (ReloadALE()/`.reload ale`) and re-register the four globals,
+//          (ReloadALE()/`.reload ale`, which does NOT go through the
+//          config-load hooks at all) and re-register the four globals,
 //       2. drain inbound WebSocket frames and dispatch them,
 //       3. time out RpcCall()s that never got a response.
 class LlmBridgeWorldScript : public WorldScript
@@ -23,6 +35,7 @@ public:
     LlmBridgeWorldScript();
 
     void OnBeforeConfigLoad(bool reload) override;
+    void OnAfterConfigLoad(bool reload) override;
     void OnUpdate(uint32 diff) override;
     void OnShutdown() override;
 

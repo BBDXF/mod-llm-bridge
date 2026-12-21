@@ -6,6 +6,7 @@
 LlmBridgeWorldScript::LlmBridgeWorldScript()
     : WorldScript("LlmBridgeWorldScript", {
           WORLDHOOK_ON_BEFORE_CONFIG_LOAD,
+          WORLDHOOK_ON_AFTER_CONFIG_LOAD,
           WORLDHOOK_ON_UPDATE,
           WORLDHOOK_ON_SHUTDOWN
       })
@@ -30,6 +31,20 @@ void LlmBridgeWorldScript::OnBeforeConfigLoad(bool reload)
     connection_->Start();
 
     LOG_INFO("modules.llmbridge", "[LlmBridge] starting, gateway = ws://{}:{}{}", config_.gatewayHost, config_.gatewayPort, config_.gatewayPath);
+}
+
+void LlmBridgeWorldScript::OnAfterConfigLoad(bool reload)
+{
+    if (reload || !connection_ || !luaBridge_)
+        return;
+
+    // Guaranteed to run after every WorldScript's OnBeforeConfigLoad has
+    // completed, in particular after mod-ale's own (which creates the
+    // lua_State) -- see the ordering note on the class declaration. This is
+    // what lets Lua scripts call RpcRegisterHandler/RpcRegisterNotification
+    // at their top level, since ALE::RunScripts() runs later still (during
+    // OnBeforeWorldInitialized).
+    EnsureLuaRegistered();
 }
 
 void LlmBridgeWorldScript::EnsureLuaRegistered()
