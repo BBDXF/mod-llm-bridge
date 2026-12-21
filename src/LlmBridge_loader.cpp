@@ -26,9 +26,12 @@
  *     same lua_State ALE itself uses.
  *   - mod-ale's own HttpManager (src/LuaEngine/HttpManager.*) is the in-tree
  *     template this module's threading model copies: a background worker
- *     thread + a lock-free SPSC queue (rigtorp::SPSCQueue, vendored the same
- *     way mod-ale vendors it) drained once per tick from WorldScript::OnUpdate,
- *     with Lua callbacks stored as registry refs (luaL_ref/luaL_unref).
+ *     thread + a mutex-guarded inbound queue (plain std::deque; not
+ *     rigtorp::SPSCQueue, specifically to avoid vendoring a second copy of a
+ *     header mod-ale already vendors under the same shared include path,
+ *     see LlmBridgeConnection.h) drained once per tick from
+ *     WorldScript::OnUpdate, with Lua callbacks stored as registry refs
+ *     (luaL_ref/luaL_unref).
  *   - `ReloadALE()` swaps out the entire lua_State (LuaEngine.cpp OpenLua/CloseLua),
  *     which invalidates every registry ref this module is holding. WorldScript
  *     detects the lua_State* pointer changing on each tick and re-registers the

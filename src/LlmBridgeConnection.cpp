@@ -18,8 +18,7 @@ LlmBridgeConnection::LlmBridgeConnection(LlmBridgeConfig config)
       workGuard_(asio::make_work_guard(ioc_)),
       resolver_(ioc_),
       reconnectTimer_(ioc_),
-      currentBackoffMs_(config_.reconnectMinMs),
-      inbound_(256)
+      currentBackoffMs_(config_.reconnectMinMs)
 {
 }
 
@@ -78,12 +77,12 @@ void LlmBridgeConnection::Send(std::string frame)
 
 bool LlmBridgeConnection::PollInbound(std::string& outFrame)
 {
-    auto* front = inbound_.front();
-    if (!front)
+    std::lock_guard<std::mutex> lock(inboundMutex_);
+    if (inbound_.empty())
         return false;
 
-    outFrame = std::move(*front);
-    inbound_.pop();
+    outFrame = std::move(inbound_.front());
+    inbound_.pop_front();
     return true;
 }
 
@@ -182,7 +181,10 @@ void LlmBridgeConnection::OnRead(beast::error_code ec, std::size_t /*bytesTransf
         return;
     }
 
-    inbound_.push(beast::buffers_to_string(readBuffer_.data()));
+    {
+        std::lock_guard<std::mutex> lock(inboundMutex_);
+        inbound_.push_back(beast::buffers_to_string(readBuffer_.data()));
+    }
     readBuffer_.consume(readBuffer_.size());
 
     DoRead();

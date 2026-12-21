@@ -2,7 +2,6 @@
 #define LLM_BRIDGE_CONNECTION_H
 
 #include "LlmBridgeConfig.h"
-#include "libs/rigtorp/SPSCQueue.h"
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
@@ -14,6 +13,7 @@
 #include <atomic>
 #include <deque>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -27,8 +27,13 @@
 //   - Send() may be called from any thread (the game/main thread calls it);
 //     it marshals the actual write onto the io thread via io_context::post.
 //   - PollInbound() must only be called from the main thread, once per tick.
-//     It drains a lock-free SPSC queue (io thread = producer, main thread =
-//     the only consumer), mirroring mod-ale's HttpManager response queue.
+//     It drains inbound_, guarded by inboundMutex_ (io thread pushes on
+//     every completed read, main thread pops once per tick). A plain
+//     mutex is plenty here: at most one push and one pop happen per world
+//     tick, nowhere near contended enough to justify a lock-free queue (and
+//     this avoids depending on mod-ale's internal vendored copy of
+//     rigtorp::SPSCQueue, which lives on the same shared include path and
+//     would clash if this module vendored its own copy of the same header).
 class LlmBridgeConnection
 {
 public:
@@ -87,7 +92,8 @@ private:
     std::deque<std::string> writeQueue_; // only ever touched on the io thread
     bool writeInProgress_ = false;
 
-    rigtorp::SPSCQueue<std::string> inbound_;
+    std::mutex inboundMutex_;
+    std::deque<std::string> inbound_; // io thread pushes, main thread pops (PollInbound)
 };
 
 #endif // LLM_BRIDGE_CONNECTION_H

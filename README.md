@@ -51,8 +51,8 @@ worldserver restart (not picked up by `.reload config`).
   exponential-backoff reconnection. `wss://` (TLS) is a deliberate
   out-of-scope follow-up, not a missing feature oversight.
 - Threading model mirrors mod-ale's own `HttpManager`: one background thread
-  drives a `boost::asio::io_context` (connect/read/write), and a lock-free
-  `rigtorp::SPSCQueue` hands inbound frames to the main/world thread, drained
+  drives a `boost::asio::io_context` (connect/read/write), and a mutex-guarded
+  `std::deque` hands inbound frames to the main/world thread, drained
   once per tick from `WorldScript::OnUpdate`. All Lua calls happen on the main
   thread; the background thread never touches the `lua_State`.
 - `.reload ale` (or any `ReloadALE()`) swaps out mod-ale's entire `lua_State`.
@@ -62,9 +62,8 @@ worldserver restart (not picked up by `.reload config`).
   pointed into the old state.
 - Depends only on things the core already provides: Boost.Asio/Beast
   (already a required dependency, just unused for websockets so far) for
-  networking, and two small vendored single-header libraries in `src/libs/`
-  (`nlohmann/json`, and a private copy of `rigtorp::SPSCQueue`, the same
-  lock-free queue mod-ale itself vendors for `HttpManager`). No module
-  CMakeLists.txt is needed — this follows the modern AzerothCore module
-  convention (`src/LlmBridge_loader.cpp` defines `Addmod_llm_bridgeScripts()`
-  and the core's `modules/CMakeLists.txt` auto-collects everything else).
+  networking, and one small vendored single-header library in `src/libs/`
+  (`nlohmann/json`). No module CMakeLists.txt is needed — this follows the
+  modern AzerothCore module convention (`src/LlmBridge_loader.cpp` defines
+  `Addmod_llm_bridgeScripts()` and the core's `modules/CMakeLists.txt`
+  auto-collects everything else).
