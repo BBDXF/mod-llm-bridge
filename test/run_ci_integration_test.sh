@@ -44,6 +44,14 @@ trap cleanup EXIT
 
 cd "${bin_dir}"
 
+# worldserver.conf's DataDir/MySQLExecutable were written by build-server.sh
+# pointing at /tmp/acore, a symlink to the build directory under its ORIGINAL
+# name (azerothcore-wotlk-bin). The "Build AzerothCore" step that runs before
+# this one renames that directory (to azerothcore-wotlk-linux-x64) without
+# updating the symlink, leaving it dangling -- so worldserver can't find its
+# data files unless we repoint it.
+ln -sfn "${bin_dir}" /tmp/acore
+
 # --- wire up the test: copy in the Lua script, enable the module ---
 mkdir -p lua_scripts
 cp "${module_dir}/lua_scripts/llm_bridge_echo_test.lua" lua_scripts/
@@ -95,12 +103,26 @@ worldserver_pid=$!
 counter=1
 while true; do
     sleep 1
+
     if grep -q "World Initialized In" Server.log 2>/dev/null; then
         break
     fi
+
+    if ! kill -0 "${worldserver_pid}" 2>/dev/null; then
+        echo "FAIL: worldserver process exited early (before finishing init)"
+        echo "--- worldserver_stdout.log ---"
+        cat worldserver_stdout.log || true
+        echo "--- Server.log ---"
+        tail -n 200 Server.log 2>/dev/null || echo "(Server.log was never created)"
+        exit 1
+    fi
+
     if [[ "${counter}" -ge 300 ]]; then
-        echo "FAIL: worldserver did not finish initializing"
-        tail -n 200 Server.log || true
+        echo "FAIL: worldserver did not finish initializing within 300s"
+        echo "--- worldserver_stdout.log ---"
+        cat worldserver_stdout.log || true
+        echo "--- Server.log ---"
+        tail -n 200 Server.log 2>/dev/null || echo "(Server.log was never created)"
         exit 1
     fi
     counter=$((counter + 1))
